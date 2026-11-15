@@ -26,8 +26,7 @@ trolley or checkout; desktop layout. Full list: `notes.md` → *Backlog*.
 
 ## Riskiest assumption
 - **v1:** the phone's camera reads EAN-13 through Chrome's built-in `BarcodeDetector` fast enough
-  to beat typing. Untested on Tarık's phone; Task-00 ships a scan page and he tries five real
-  packs. If it fails, a vendored ZXing build is the fallback (decided then, not now).
+  to beat typing. Held: it works on Tarık's phone (Tarık, 2026-11-15), so no ZXing fallback.
 - **v1.1 (stock):** bought − logged is close enough to trust. Spike before any stock code: 2–3 real
   weeks of Coles and Woolworths receipts against the log, compared with what is actually in the kitchen.
 
@@ -132,7 +131,7 @@ order on scan: his foods → catalogue → Open Food Facts → typed from the la
 - Import all 464 MyNetDiary days. Rejected: food list only (past days would be empty).
 - New product: his foods → Coles/Woolworths catalogue → Open Food Facts → label typed once.
   Rejected: label photo read by a model (an API key in a public client; maybe v1.3).
-- App repo `Pantry` private with Pages, public when open-sourced; Calisthenics-App stays its own repo (Tarık 2026-10-24: the workout app stays a separate app).
+- App repo `Pantry` public under MIT with Pages (2026-10-24); data stays in private `Pantry-Data`; Calisthenics-App stays its own repo (Tarık 2026-10-24: the workout app stays a separate app).
 - UI English; design as picked in `design/DESIGN.md` (corners, B1 strip, W3 waves, style C; the ring and over tone as changed on 2026-10-21 below).
 
 ## Decisions (2026-10-21, Tarık)

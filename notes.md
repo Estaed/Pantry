@@ -72,7 +72,7 @@ values, no cooked conversion is needed, and raw grams subtract straight from pac
 ## Decided (Tarık, 2026-10-20)
 - **Stack:** single-file PWA like Calisthenics-App (index.html + sw.js, localStorage, GitHub
   sync, GitHub Pages); Android only, "hafif". Camera barcode via Chrome Android's built-in
-  `BarcodeDetector` (HTTPS, `ean_13`), no library (not yet tried on his phone). Open-sourcing is
+  `BarcodeDetector` (HTTPS, `ean_13`), no library (works on his phone, Tarık 2026-11-15). Open-sourcing is
   just a public repo. Native (Kotlin/Flutter) rejected: an APK to build and sideload.
 - **Calorie math:** raw weight + oil as its own line (above).
 - **Eating out:** left out of v1, or logged loosely by ingredients. History shows he has logged
