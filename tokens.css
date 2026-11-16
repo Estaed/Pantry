@@ -115,7 +115,7 @@
   --space-lg: 24px;
   --space-xl: 32px;
   --space-xxl: 48px;
-  /* motion (DESIGN.md → Motion): durations, easings, distances */
+  /* motion (DESIGN-app.md → Motion): durations, easings, distances */
   --dur-fast: 120ms;
   --dur-base: 200ms;
   --dur-slow: 320ms;
@@ -142,8 +142,11 @@
    lifts the dark neutrals one step so grain and vignette read; data-grain lays one fine grain over the
    whole frame (a mid-grey tile in overlay mode: every surface gets its share, the grain stays on the
    glass when content moves). The url() is relative to this file: copy ../assets/grain/ with it and fix
-   the path. One noise pixel per device pixel; the grain never moves. Approved look: the v3 results video
-   (2026-10-09), reference composition ./video/sonuclar.html. */
+   the path. One noise pixel per device pixel; the grain never moves. First approved in the v3 results video
+   (2026-10-09); ./video/sonuclar.html still shows how a voiced composition is structured (cues from word
+   timings, evidence settling into its row), but it predates the Scene layer, Schibsted and Video motion and
+   does not open in place (its assets folder is gone): the look and motion come from DESIGN-expression.md and
+   ../assets/sahne/. */
 [data-layer="video"] {
   --canvas: #151515;
   --surface-1: #1F1F1F;
@@ -157,7 +160,7 @@
   --font-display: "Schibsted Grotesk", "Archivo", "Helvetica Neue", Arial, sans-serif;
   --display-stretch: 100%;
   --display-weight: 900;
-  /* depth of the big number: a hard copy offset down-left, no blur (DESIGN.md -> Type and depth) */
+  /* depth of the big number: a hard copy offset down-left, no blur (DESIGN-expression.md -> Type and depth) */
   --depth-x: -0.035em;
   --depth-y: 0.03em;
   --depth-orange: #6A2100;  /* R2, default */
