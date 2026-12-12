@@ -127,6 +127,9 @@ protein / carbs / fat up front, "o alttaki bar hoşuma gidiyordu"):
 Open: the drawing style (A thin line, B flat greys, C flat natural colours), Tarık picks.
 No stock screen in v1: the weekly Discord list covers stock (Tarık, 2026-10-20).
 
+## Dot inbox (2026-12-12)
+Eko's phone agent logs a meal only when Tarık asks in words: it writes `inbox/<name>.json` to Pantry-Data, whose `inbox` Action runs `tools/pantry_inbox.py` (format in its docstring; tests `tests/test_inbox.py`). New foods it makes use source `label` and brand "Dot estimate"; the app's sync merges them by id.
+
 ## Backlog
 Not scheduled yet, in order: the first item is the first candidate for the next wave. A scheduled wave
 is in `docs/TASKS_INDEX.md`, what shipped is in `CHANGELOG.md`.
