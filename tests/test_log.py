@@ -134,7 +134,7 @@ def err_text(page):
     return err.inner_text().strip() if err.is_visible() else ""
 
 
-# ── 1. Frequent ranks by count at the meal in 90 days; the usual amount is the most typed, not the latest ──
+# ── 1. Frequent ranks by count at the meal in 90 days; the usual amount is the latest, then the most typed ──
 def check_ranking(browser, errors):
     ctx, page = A.phone(browser, errors, "ranking")
     A.open_today(page, URL)
@@ -152,15 +152,16 @@ def check_ranking(browser, errors):
           [r["id"] for r in got] == [CHICKEN, TZATZIKI, RICE], [(r["name"], r["sub"]) for r in got])
     first = got[0] if got else {}
     kcal350 = fmt(page, totals(page, CHICKEN, 350)["kcal"])
-    CHECK("the first row says 350 g, the amount typed most often, not the latest 375 g, with its kcal",
-          first.get("sub") == "350 g" and first.get("kcal") == kcal350, first)
+    kcal375 = fmt(page, totals(page, CHICKEN, 375)["kcal"])
+    CHECK("the first row says 375 g, the latest amount, not the most typed 350 g, with its kcal (Tarık, 2026-12-17)",
+          first.get("sub") == "375 g" and first.get("kcal") == kcal375, first)
     CHECK("each row's button name starts with the food name", all(r["label"].startswith(r["name"]) for r in got), [r["label"] for r in got])
     row_button(page, CHICKEN, "open").click()
     sheet(page).wait_for()
     chips = page.locator(".log-chip").all_inner_texts()
-    CHECK("the gram sheet offers 350 g first, its chips are the usual amounts with no use count (no '5×')",
-          page.get_by_label("Grams").input_value() == "350" and [c.replace("\n", "") for c in chips] == ["350 g", "375 g"]
-          and page.locator('.log-chip[aria-pressed="true"]').inner_text() == "350 g"
+    CHECK("the gram sheet offers the latest 375 g first, then 350 g; its chips carry no use count (no '5×')",
+          page.get_by_label("Grams").input_value() == "375" and [c.replace("\n", "") for c in chips] == ["375 g", "350 g"]
+          and page.locator('.log-chip[aria-pressed="true"]').inner_text() == "375 g"
           and all(page.locator(".log-chip").nth(i).get_attribute("aria-label") is None for i in range(len(chips))), chips)
     grams = page.get_by_label("Grams")
     page.get_by_role("radio", name="Breakfast").check()
@@ -172,7 +173,7 @@ def check_ranking(browser, errors):
     page.get_by_role("radio", name="Dinner").check()
     chips = [c.replace("\n", "") for c in page.locator(".log-chip").all_inner_texts()]
     CHECK("an amount he typed stays when the meal changes, and the chips follow the meal",
-          grams.input_value() == "200" and chips == ["350 g", "375 g"], (chips, grams.input_value()))
+          grams.input_value() == "200" and chips == ["375 g", "350 g"], (chips, grams.input_value()))
     ctx.close()
 
 
@@ -228,7 +229,7 @@ def check_sheet(browser, errors):
     grams = page.get_by_label("Grams")
     kcal = page.locator('[data-test="portion-kcal"]')
     CHECK("tapping a row opens the gram sheet over the list on the same screen",
-          page.locator('[data-screen="add"] .log-sheet').count() == 1 and grams.input_value() == "350")
+          page.locator('[data-screen="add"] .log-sheet').count() == 1 and grams.input_value() == "375")
     grams.fill("375")
     want = fmt(page, totals(page, CHICKEN, 375)["kcal"])
     CHECK(f"typing 375 shows Pantry.totals(food, 375).kcal rounded ({want})", kcal.inner_text().strip() == want, kcal.inner_text())
@@ -256,21 +257,19 @@ def check_sheet(browser, errors):
     page.get_by_role("radio", name="Dinner").check()
     grams.fill("375")
     page.get_by_role("button", name="Add to dinner").click()
-    page.wait_for_selector('[data-screen="today"]')
+    page.wait_for_selector(".log-layer", state="detached")
     e = stored(page)["entries"][-1]
-    CHECK("the meal radios rename the button; Add to dinner logs today's dinner and returns to Today",
-          lunch and e["meal"] == "dinner" and e["date"] == TODAY.isoformat() and e["amount"] == "375 g" and e["grams"] == 375
-          and e["totals"] == totals(page, CHICKEN, 375) and len(stored(page)["entries"]) == n + 1, e)
-    toast = page.locator("#toast .toast")
-    CHECK("Today shows the toast with Undo", toast.count() == 1 and "375 g of Chicken Breast Raw added to dinner" in toast.inner_text(), toast.count())
-    page.go_back()
-    page.wait_for_selector('[data-screen] .log-row')
     where = page.evaluate("location.hash")
-    armed = sheet(page).count()
+    CHECK("the meal radios rename the button; Add to dinner logs today's dinner, closes the sheet and stays on the list",
+          lunch and e["meal"] == "dinner" and e["date"] == TODAY.isoformat() and e["amount"] == "375 g" and e["grams"] == 375
+          and e["totals"] == totals(page, CHICKEN, 375) and len(stored(page)["entries"]) == n + 1
+          and where == "#/add/dinner" and page.locator('[data-screen="add"] .log-row').count() > 0, (e, where))
+    toast = page.locator("#toast .toast")
+    CHECK("the list shows the toast with Undo", toast.count() == 1 and "375 g of Chicken Breast Raw added to dinner" in toast.inner_text(), toast.count())
     page.go_back()
     home = screen_within(page, "today")
-    CHECK("Back from Today after Add shows the dinner list, not the sheet armed again; one more Back is Today",
-          where == "#/add/dinner" and armed == 0 and home and len(stored(page)["entries"]) == n + 1, (where, armed, home))
+    CHECK("one Back from the list after Add is Today, never the sheet armed again",
+          home and sheet(page).count() == 0 and len(stored(page)["entries"]) == n + 1, (home, page.evaluate("location.hash")))
     ctx.close()
 
 
@@ -837,7 +836,7 @@ def check_ticks_meet(browser, errors):
         add.click()
     else:
         page.locator(".log-sheet [type=submit]").click()
-    page.wait_for_selector('[data-screen="today"]')
+    page.wait_for_selector(".log-layer", state="detached")   # Add stays on the list
     toast = wait_toast(page, "added to dinner on 8 Aug")
     new = new_entries(page, ids)
     usual = {f: page.evaluate("f => Pantry.usualAmounts(f, 'dinner')[0]", f) for f in (RICE, BUTTER)}
@@ -864,7 +863,7 @@ def check_ticks_meet(browser, errors):
     page.get_by_label("Grams").fill("60")
     label = page.locator(".log-sheet [type=submit]").inner_text()
     page.locator(".log-sheet [type=submit]").click()
-    page.wait_for_selector('[data-screen="today"]')
+    page.wait_for_selector(".log-layer", state="detached")   # Add stays on the list
     toast = wait_toast(page, "added to lunch")
     new = new_entries(page, ids)
     want = [(BUTTER, "dinner", "5 g", 5, totals(page, BUTTER, 5)), ("test-new", "lunch", "60 g", 60, totals(page, "test-new", 60))]
@@ -1104,9 +1103,9 @@ def check_sheet_keys(browser, errors):
     empty_said = err_text(page)
     grams.fill("200")
     grams.press("Enter")
-    page.wait_for_selector('[data-screen="today"]')
+    page.wait_for_selector(".log-layer", state="detached")   # Add stays on the list
     e = stored(page)["entries"][-1]
-    CHECK("Enter on an empty amount asks for it; Enter on 200 logs like Add: 200 g at dinner today, back on Today",
+    CHECK("Enter on an empty amount asks for it; Enter on 200 logs like Add: 200 g at dinner today, back on the list",
           "Type the grams" in empty_said and len(stored(page)["entries"]) == n + 1 and e["amount"] == "200 g" and e["grams"] == 200
           and e["meal"] == "dinner" and e["date"] == TODAY.isoformat() and e["totals"] == totals(page, CHICKEN, 200), (empty_said, e))
 
@@ -1127,7 +1126,7 @@ def check_sheet_keys(browser, errors):
           e["foodId"] == "test-pack" and e["amount"] == "1 pack" and e["grams"] == 170 and e["totals"] == totals(page, "test-pack", 170), e)
     go(page, "food", "test-pack", "breakfast")
     chips = page.locator(".log-chip").all_inner_texts()
-    CHECK("once logged, the pack is still one chip", chips == ["150 g", "170 g pack"], chips)
+    CHECK("once logged, the pack is still one chip, first as the latest amount", chips == ["170 g pack", "150 g"], chips)
     ctx.close()
 
 
@@ -1464,7 +1463,7 @@ def check_sheet_no_keyboard(browser, errors):
           and page.locator(".log-nutr").is_visible(), (opened, shown, after, grams.input_value()))
     n = len(stored(page)["entries"])
     page.get_by_role("button", name="Add to lunch").click()
-    page.wait_for_selector('[data-screen="today"]')
+    page.wait_for_selector(".log-layer", state="detached")   # Add stays on the list
     e = stored(page)["entries"][-1]
     CHECK("Add logs the chip's amount with no keyboard ever up: 350 g of chicken at lunch",
           len(stored(page)["entries"]) == n + 1 and e["amount"] == "350 g" and e["grams"] == 350 and e["meal"] == "lunch", e)
@@ -1766,8 +1765,9 @@ def check_double_tap(browser, errors):
           "landing on the sheet's Add, does not log the food, and landing on the amount, brings no keyboard", ok, seen)
     page.wait_for_timeout(400)
     page.touchscreen.tap(x, spots["add"])               # a deliberate tap on Add, once the double tap is over, logs
-    added = screen_within(page, "today") and len(stored(page)["entries"]) == len(before["entries"]) + 1
-    CHECK("a tap on Add a moment later logs the food as ever (one entry, on to Today)", added, len(stored(page)["entries"]))
+    page.wait_for_selector(".log-layer", state="detached", timeout=3000)
+    added = page.locator('[data-screen="add"]').count() == 1 and len(stored(page)["entries"]) == len(before["entries"]) + 1
+    CHECK("a tap on Add a moment later logs the food as ever (one entry, back on the list)", added, len(stored(page)["entries"]))
     ctx.close()
 
 

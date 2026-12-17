@@ -8,7 +8,8 @@
                                   with Undo); a tap anywhere else on the row, its drawing included, opens the gram sheet
                                   over the list, and the phone's back gesture closes it again.
      '#/food/<id>/<meal>/<date>'  the same list with the gram sheet for one food already open; closing it goes back.
-   "Add to <meal>" on the sheet logs and returns with Pantry.go('today', date); Back from Today shows the list, not the sheet.
+   "Add to <meal>" on the sheet logs, closes it and stays in the list with the toast's Undo (Tarık, 2026-12-17); from the
+   food route (Scan, New food) it returns with Pantry.go('today', date), and Back from Today shows the list, not the sheet.
 
    The meal's tab ("Lunch") lists what that meal holds on the shown day, in log order, each entry with its amount and
    kcal; a tap opens Edit entry ('entry <id>'). Its − takes the entry out in two taps and he stays in the meal: the
@@ -1522,7 +1523,7 @@
     });
     form.addEventListener('submit', e => {
       e.preventDefault();
-      if (sheet.done) return;   // logged; on its way to Today
+      if (sheet.done) return;   // logged; on its way out
       if (!m) { fail('This food has no grams or servings to log. Open it from Scan to add its label values.'); return; }
       const r = read();
       if (r.error) { fail(say(r)); return; }   // said, not focused: the keyboard comes only from a tap on the amount
@@ -1541,9 +1542,11 @@
       try { P.change(d => pushAll(d, date, picks, items)); } catch (x) { fail(x.message); return; }
       P.haptic('tap');
       sheet.done = true;
-      S.sheet = null;
       S.ticked.clear();
-      toToday(food.id, dateArg, () => added(items, ticks.length ? [when, listMeal] : when, date));
+      const said = () => added(items, ticks.length ? [when, listMeal] : when, date);
+      if (S.route === 'add') { toList(sheet, said); return; }
+      S.sheet = null;
+      toToday(dateArg, said);
     });
     drawChips();
     unitBox.hidden = counts.length < 2;
@@ -1552,15 +1555,23 @@
     return sheet;
   }
 
-  // "Add to <meal>" returns with Pantry.go('today', date), and Back from Today then shows the meal's list, never this
-  // sheet again armed for the food just logged: the sheet's own history entry is popped first (the popstate below
-  // goes on to Today), and a food route's entry becomes the meal's list.
-  function toToday(foodId, dateArg, then) {
-    const go = () => { P.go('today', dateArg); then(); };
+  // "Add to <meal>" on the meal's list closes the sheet and he stays in the list, with the toast's Undo, so the next
+  // food follows (Tarık, 2026-12-17: "beni o listeye geri atsın"). The sheet's own history entry is popped first, so
+  // Back from the list still goes where it went before the sheet opened.
+  function toList(sheet, then) {
+    const done = () => { if (S && S.sheet === sheet) closeSheet(); if (S) paint(false); then(); };
+    if ((history.state || {}).logSheet === sheet.foodId) { S.afterPop = done; history.back(); return; }
+    done();
+  }
+
+  // From the food route (Scan, New food) "Add to <meal>" returns with Pantry.go('today', date), and Back from Today
+  // then shows the meal's list, never this sheet again armed for the food just logged: the food route's entry becomes
+  // the meal's list.
+  function toToday(dateArg, then) {
     const st = history.state || {};
-    if (S.route === 'add' && st.logSheet === foodId) { S.afterPop = go; history.back(); return; }
     if (S.route === 'food') history.replaceState(st, '', `#/${['add', S.meal, dateArg].filter(a => a !== undefined).map(encodeURIComponent).join('/')}`);
-    go();
+    P.go('today', dateArg);
+    then();
   }
 
   // The amount the sheet starts at for a meal: his usual there, in the unit the sheet measures.
@@ -1664,7 +1675,7 @@
   // The phone's back gesture over an open sheet pops the sheet's own history entry (same address): close it.
   window.addEventListener('popstate', () => {
     if (!S || S.route !== 'add') return;
-    if (S.afterPop) { const next = S.afterPop; S.afterPop = null; next(); return; }   // a logged sheet's entry is gone: on to Today
+    if (S.afterPop) { const next = S.afterPop; S.afterPop = null; next(); return; }   // a logged sheet's entry is gone: close it, stay in the list
     const want = history.state && history.state.logSheet;
     if (S.sheet && S.sheet.foodId !== want) closeSheet();
     else if (!S.sheet && want && P.doc().foods.some(f => f.id === want)) openSheet(want, { push: false });

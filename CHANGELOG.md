@@ -17,6 +17,12 @@ Versions before 0.5.0 were numbered afterwards, from the git history; the servic
 
 ## [Unreleased]
 
+## [0.5.2] - 2026-12-18
+
+### Changed
+- A food's usual amount is now the amount of its latest entry at that meal (then the most often typed): drop the butter to 5 g once and the next + and sheet offer 5 g.
+- "Add to <meal>" on the food sheet closes the sheet and stays on the meal's list with the Undo toast, so the next food follows; from Scan or New food it still goes to Today.
+
 ## [0.5.1] - 2026-11-09
 
 ### Added

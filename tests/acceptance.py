@@ -360,6 +360,10 @@ def check_phone(browser, url, site, errors):
     fits(page, "gram step with its error, 150 % text")
     grams.fill("350")
     page.get_by_role("button", name="Add to breakfast").click()
+    page.wait_for_selector(".log-layer", state="detached")
+    check("Add closes the gram step and stays on the food list, so the next food follows",
+          page.locator('[data-screen="add"] .fr').count() > 0 and len(stored(page)["entries"]) == 1)
+    page.go_back()
     page.wait_for_selector('[data-screen="today"] [data-test="kcal-left"]')
 
     kcal350 = round(CHICKEN[3]["kcal"] * 350 / 100)                    # 378

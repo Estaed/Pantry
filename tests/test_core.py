@@ -29,14 +29,17 @@ def main():
 
         A.check("mealNow follows the clock (07:00 is breakfast)", page.evaluate("Pantry.mealNow()") == "breakfast")
 
-        # usualAmounts: most typed at that meal within 90 days wins over the latest; older or other meals fall back
+        # usualAmounts: the latest amount at that meal within 90 days leads, then the most typed; older or other meals fall back
         entries = [entry(1, "2026-10-01", "dinner", "350 g", 350), entry(2, "2026-10-05", "dinner", "350 g", 350),
                    entry(3, "2026-10-19", "dinner", "375 g", 375), entry(4, "2026-01-01", "dinner", "999 g", 999),
                    entry(5, "2026-10-18", "lunch", "200 g", 200)]
         page.evaluate("es => Pantry.change(d => { d.entries.push(...es); })", entries)
         got = page.evaluate(f"Pantry.usualAmounts({A.json.dumps(CHICKEN)}, 'dinner')")
-        A.check("usualAmounts ranks the most typed amount at that meal first, within 90 days",
-                [g["amount"] for g in got] == ["350 g", "375 g"], got)
+        A.check("usualAmounts puts the latest amount at that meal first, then the most typed, within 90 days",
+                [g["amount"] for g in got] == ["375 g", "350 g"], got)
+        page.evaluate("es => Pantry.change(d => { d.entries.push(...es); })", [entry(6, "2026-10-19", "dinner", "350 g", 350)])
+        got = page.evaluate(f"Pantry.usualAmounts({A.json.dumps(CHICKEN)}, 'dinner')")
+        A.check("on the same day the entry logged last leads", [g["amount"] for g in got] == ["350 g", "375 g"], got)
         got = page.evaluate(f"Pantry.usualAmounts({A.json.dumps(CHICKEN)}, 'snacks')")
         A.check("usualAmounts falls back to any meal when the meal has none", got and got[0]["amount"] in ("350 g", "999 g", "375 g", "200 g"), got)
         got = page.evaluate("Pantry.usualAmounts('v1.iDrOYS8VTR3WqlsjSmhKQquNuENy*Ye3zEYbkuAybx6Agegqo+nWunqLTjg=', 'dinner')")

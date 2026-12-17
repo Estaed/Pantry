@@ -30,7 +30,8 @@
      Pantry.mealNow()              the meal the clock suggests: before 11 breakfast, before 16 lunch, before 21 dinner,
                                    else snacks. The one rule for every screen.
      Pantry.usualAmounts(foodId, meal)
-                                   [{ amount, grams, count }] the amounts he typed for that food, most often first:
+                                   [{ amount, grams, count }] the amounts he typed for that food: the latest entry's
+                                   first (his last change is what he makes now; Tarık, 2026-12-17), then most often first;
                                    at that meal in the 90 days before today, else at any meal, else the starter's usual.
      Pantry.dayLabel(date)         'Tuesday, 20 October' for a 'YYYY-MM-DD'.
      Pantry.totals(food, grams)    nutrient totals of grams of a food with per100; an unknown nutrient stays absent.
@@ -279,7 +280,13 @@
         if (e.date >= x.last) x.last = e.date;
         by.set(e.amount, x);
       }
-      return [...by.values()].sort((a, b) => b.count - a.count || (a.last < b.last ? 1 : -1)).map(({ amount, grams, count }) => ({ amount, grams, count }));
+      const out = [...by.values()].sort((a, b) => b.count - a.count || (a.last < b.last ? 1 : -1)).map(({ amount, grams, count }) => ({ amount, grams, count }));
+      // the amount of his latest entry leads (the latest day, then the last logged that day), the rest most often first
+      let latest = null;
+      for (const e of list) if (!latest || e.date >= latest.date) latest = e;
+      const at = latest ? out.findIndex(x => x.amount === latest.amount) : -1;
+      if (at > 0) out.unshift(...out.splice(at, 1));
+      return out;
     };
     const mine = doc.entries.filter(e => e.foodId === foodId && e.date <= t);
     const atMeal = rank(mine.filter(e => e.meal === meal && e.date >= from));
